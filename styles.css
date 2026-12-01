@@ -2727,3 +2727,16 @@
       .form-consent-text a:hover {
         color: var(--orange);
       }
+
+.cookie-settings {
+  display: block;
+  margin: 0.75rem auto;
+  padding: 0.4rem;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.cookie-settings[hidden] { display: none; }

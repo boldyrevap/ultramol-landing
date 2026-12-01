@@ -336,14 +336,6 @@
             if (!response.ok) throw new Error("Lead endpoint rejected the request");
             const result = await response.json();
             if (result.ok !== true) throw new Error("Lead was not accepted");
-            // Чекбокс согласия обязательный — если форма валидна, он
-            // отмечен. Повышаем это до согласия на аналитику, чтобы Метрика
-            // зафиксировала лида (иначе ym не загружен — цель теряется).
-            const consent = contactForm.querySelector("#consent");
-            if (consent && consent.checked &&
-                typeof window.__umGrantConsentFromForm === "function") {
-              window.__umGrantConsentFromForm();
-            }
             if (typeof window.__umTrackGoal === "function") {
               window.__umTrackGoal("form_submit");
             }
@@ -385,22 +377,18 @@
       });
 
       // ═══════════════════════════════════════
-      // COOKIE NOTICE (152-ФЗ информирование, Яндекс.Метрика)
-      // ═══════════════════════════════════════
-      // Вариант 1 (пассивное информирование): счётчик грузится сразу для всех
-      // посетителей — иначе недосчитываем клики и цели с платной рекламы.
-      // Баннер — уведомление, показывается один раз до нажатия «Понятно».
-      // Соответствует практике 152-ФЗ (информирование + политика), без
-      // GDPR-style жёсткого opt-in.
+      // Аналитика загружается после отдельного выбора посетителя.
       (function () {
-        const STORAGE_KEY = "ultramol_cookie_notice";
+        const STORAGE_KEY = "ultramol_analytics_consent";
         const banner = document.getElementById("cookie-banner");
         const YM_COUNTER_ID = 108687631;
 
-        if (!YM_COUNTER_ID) {
-          if (banner) banner.remove();
-          return;
-        }
+        if (!banner) return;
+
+        let choice;
+        try {
+          choice = localStorage.getItem(STORAGE_KEY);
+        } catch (_) {}
 
         function initMetrica() {
           if (window.ym) return;
@@ -435,36 +423,58 @@
           });
         }
 
-        function trackGoal(name, params) {
-          if (window.ym) window.ym(YM_COUNTER_ID, "reachGoal", name, params);
-        }
-        window.__umTrackGoal = trackGoal;
-        // Метрика теперь грузится всегда, поэтому явный «грант» из формы —
-        // no-op (оставлен для совместимости с обработчиком формы).
-        window.__umGrantConsentFromForm = function () {};
-
-        // Счётчик — сразу, независимо от баннера.
-        initMetrica();
-
-        if (!banner) return;
-
-        const seen = (function () {
-          try {
-            return localStorage.getItem(STORAGE_KEY) === "seen";
-          } catch (_) {
-            return false;
+        window.__umTrackGoal = function (name, params) {
+          if (choice === "accepted" && window.ym) {
+            window.ym(YM_COUNTER_ID, "reachGoal", name, params);
           }
-        })();
+        };
 
-        if (!seen) banner.hidden = false;
+        if (choice === "accepted") initMetrica();
+        banner.hidden = choice === "accepted" || choice === "declined";
 
-        const dismiss = document.getElementById("cookie-accept");
-        if (dismiss) {
-          dismiss.addEventListener("click", () => {
-            try {
-              localStorage.setItem(STORAGE_KEY, "seen");
-            } catch (_) {}
-            banner.hidden = true;
-          });
+        function recordChoice(nextChoice) {
+          const previouslyAccepted = choice === "accepted";
+          choice = nextChoice;
+          try {
+            localStorage.setItem(STORAGE_KEY, nextChoice);
+          } catch (_) {}
+          banner.hidden = true;
+
+          if (nextChoice === "accepted") {
+            initMetrica();
+          } else if (previouslyAccepted) {
+            // Счётчик уже загружен. Снимаем его и обновляем страницу.
+            if (window.ym) window.ym(YM_COUNTER_ID, "destruct");
+            location.reload();
+          }
         }
+
+        // A withdrawal applies to every open tab on this host.
+        window.addEventListener("storage", (event) => {
+          if (event.key !== STORAGE_KEY && event.key !== null) return;
+          const nextChoice = event.newValue;
+          if (nextChoice === choice) return;
+          if (choice === "accepted") {
+            choice = nextChoice;
+            if (window.ym) window.ym(YM_COUNTER_ID, "destruct");
+            location.reload();
+          } else {
+            choice = nextChoice;
+            if (choice === "accepted") initMetrica();
+            banner.hidden = choice === "accepted" || choice === "declined";
+          }
+        });
+
+        document.getElementById("cookie-accept").addEventListener("click", () => {
+          recordChoice("accepted");
+        });
+        document.getElementById("cookie-decline").addEventListener("click", () => {
+          recordChoice("declined");
+        });
+        const settings = document.getElementById("cookie-settings");
+        settings.hidden = false;
+        settings.addEventListener("click", () => {
+          banner.hidden = false;
+          document.getElementById("cookie-decline").focus();
+        });
       })();
