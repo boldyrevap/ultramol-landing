@@ -298,6 +298,8 @@
           if (!contactForm.reportValidity()) return;
 
           const payload = {
+            consent: contactForm.querySelector("#consent").checked,
+            consentVersion: "2026-12-02",
             name: contactForm.name.value.trim(),
             company: contactForm.company.value.trim(),
             phone: contactForm.phone.value.trim(),
