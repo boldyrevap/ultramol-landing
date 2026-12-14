@@ -44,3 +44,29 @@ main > section.seo-section, main > section.seo-hero { min-height: auto; }
 .form-direct-contact a{display:inline-flex;align-items:center;min-height:32px;color:var(--orange-bright);text-underline-offset:4px}
 .form-direct-contact a:hover{text-decoration:underline}
 .form-no-js{color:var(--gray-200);font-size:15px;line-height:1.7}
+
+/* Narrow screens: room for Russian headings and a finger-sized action. */
+@media (max-width: 520px) {
+  main .container, footer .container { padding-inline: clamp(18px,5.2vw,26px); }
+  header .nav-right .nav-cta { min-height:40px; display:inline-flex; align-items:center; }
+  main .hero {padding:98px 0 32px}
+  main .hero .hero-actions {gap:12px; margin-bottom:26px}
+  main .hero-actions .btn-ghost {padding-inline:12px; text-wrap:balance}
+  main .hero h1 {font-size:clamp(29px,8.45vw,36px)}
+  main .library-hero h1 {font-size:clamp(37px,11.7vw,54px);line-height:1.04;margin:20px 0 28px}
+  main .library-feature-copy {padding:clamp(18px,5vw,26px)}
+  main .library-feature h3 {font-size:clamp(23px,6.75vw,29px);margin:18px 0}
+  main .library-feature-copy > p:not(.library-eyebrow) {font-size:16px;line-height:1.6;margin-bottom:22px}
+  main .library-feature .library-link {font-size:15px;gap:10px}
+  main .seo-hero .seo-breadcrumb, main .library-hero .seo-breadcrumb {margin-bottom:20px;row-gap:6px}
+  body.visual-page main .seo-hero h1 {font-size:clamp(29px,8.6vw,38px);line-height:1.1;margin:16px 0;text-wrap:balance}
+  body.visual-page main .seo-hero .label {letter-spacing:.11em}
+  main .form-direct-contact a {min-height:42px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  main .hero h1, main .hero .hero-sub, main .hero .hero-actions {animation-delay:0s;animation-duration:.32s}
+}
+main .library-feature {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+main .library-feature .library-feature-copy {min-width:0; overflow-wrap:anywhere}
+main .library-feature:focus-visible {outline:3px solid var(--orange-bright);outline-offset:4px}
+@media(max-width:900px){main .library-feature{grid-template-columns:minmax(0,1fr)}}
